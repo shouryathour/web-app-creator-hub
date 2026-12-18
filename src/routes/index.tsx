@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/live/auth";
 import { Loading } from "@/components/live/kit";
+import { takeReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,6 +24,9 @@ function Index() {
 
   useEffect(() => {
     if (loading) return;
+    // Resume a Claude connection request that was waiting on sign-in.
+    const back = session ? takeReturnPath() : null;
+    if (back) return window.location.assign(back);
     void navigate({ to: session ? "/modules" : "/auth" });
   }, [loading, session, navigate]);
 

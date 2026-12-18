@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Loading } from "@/components/live/kit";
+import { takeReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/auth_/complete")({
   head: () => ({ meta: [{ title: "Signing in | Tracker | Buzzspear" },
@@ -34,6 +35,8 @@ function AuthComplete() {
         void navigate({ to: "/auth", search: { google_error: "failed" } });
         return;
       }
+      const back = takeReturnPath();
+      if (back) return window.location.assign(back);
       void navigate({ to: "/modules" });
     });
   }, [navigate]);

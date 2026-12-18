@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "sdk_version": "3.7.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://ijiphetldayciyapmjua.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "buzzspear-crm",
+      "version": "0.1.0",
+      "title": "Buzzspear CRM"
+    },
+    "tools": [
+      {
+        "name": "activity_stats",
+        "title": "Outreach numbers for a date range",
+        "description": "Exact outreach counts for a date range, based on WHEN each action happened (its timestamp), not when the lead was added. Use for questions like 'how many emails were sent last week', reply/view rates, Loom watch rate, meetings, clients closed, leads added, samples. Dates are YYYY-MM-DD, inclusive.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "description": "Start date YYYY-MM-DD"
+            },
+            "to": {
+              "type": "string",
+              "description": "End date YYYY-MM-DD"
+            },
+            "include_archived": {
+              "type": "boolean",
+              "description": "Include archived leads (normally false)"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "search_leads",
+        "title": "Search leads",
+        "description": "List leads (prospects) with their details. Filter by text (company, contact, code), stage name, channel name, whether in CRM, a done activity flag, archived, or having a sample/content-audit link. Returns up to `limit` rows plus the total match count.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stage": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "channel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "in_crm": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "flag_done": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "One of: email_sent, email_viewed, email_replied, instagram_sent, instagram_replied, linkedin_connection_sent, linkedin_sent, linkedin_replied, loom_sent, loom_watched, meeting_booked, client_closed"
+            },
+            "flag_not_done": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Activity flag that must NOT be done, e.g. loom_watched"
+            },
+            "has_sample": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "archived": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "null = active only"
+            },
+            "limit": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Default 25, max 200"
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_lead",
+        "title": "Lead details and activity",
+        "description": "Everything about one lead: its fields and notes, people, follow-ups, CRM deal, and the outreach timeline (each email, follow-up, Loom, sample, LinkedIn, Instagram, WhatsApp and X touch with its date and the days since the previous one). Pass the id from search_leads.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "crm_overview",
+        "title": "CRM overview",
+        "description": "CRM deals: revenue summary (pipeline, won this month, MRR), deal counts per stage, and won deals with close dates and amounts. Archived leads excluded.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_settings",
+        "title": "Stages, channels and sender accounts",
+        "description": "Stage names, channel names, sender accounts and countries configured in the tracker.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_lead",
+        "title": "Add a lead",
+        "description": "Add a new lead (prospect) with its main contact. Refuses when a lead with the same company name or email already exists, unless allow_duplicate is true. Stage, channel, sender account and country are given by name (see list_settings).",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "company_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Company name"
+            },
+            "contact_name": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Main contact's name"
+            },
+            "job_title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "format": "email",
+              "description": "Main contact's email"
+            },
+            "linkedin_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Contact's personal LinkedIn profile"
+            },
+            "website_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "stage": {
+              "type": "string",
+              "description": "Lead stage name"
+            },
+            "channel": {
+              "type": "string",
+              "description": "Channel name"
+            },
+            "sender_account": {
+              "type": "string",
+              "description": "Sender account label"
+            },
+            "country": {
+              "type": "string",
+              "description": "Country name"
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "date_added": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Date the lead was added; defaults to today (YYYY-MM-DD)"
+            },
+            "allow_duplicate": {
+              "type": "boolean",
+              "description": "Add it even if a matching lead exists"
+            }
+          },
+          "required": [
+            "company_name"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_lead",
+        "title": "Update a lead",
+        "description": "Change a lead's details: company, main contact name, stage, channel, sender account, country, priority, links, next follow-up date, verified tick, or add a dated note. Only the fields you pass change. Use log_outreach for sent/viewed/replied ticks and archive_lead to archive.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            },
+            "company_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "contact_name": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "stage": {
+              "type": "string",
+              "description": "Lead stage name"
+            },
+            "channel": {
+              "type": "string"
+            },
+            "sender_account": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "website_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "loom_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "sample_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "content_audit_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "next_followup_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Next follow-up date (YYYY-MM-DD)"
+            },
+            "verified": {
+              "type": "boolean",
+              "description": "Mark the lead verified or not verified"
+            },
+            "add_note": {
+              "type": "string",
+              "maxLength": 5000,
+              "description": "Text added to the lead's Notes with today's date; existing notes are kept"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "log_outreach",
+        "title": "Log outreach on a lead",
+        "description": "Record that something happened on a lead on a given day: email sent/viewed/replied, LinkedIn connection/message/reply, Instagram message/reply, Loom sent/watched, meeting booked, client closed, sample sent/viewed, or a hand-logged WhatsApp, X or extra follow-up message. It ticks the matching box with that date, so the dashboard, Outreach Tracker and activity timeline update. Sending must be logged before a view or reply. Set undo to true to clear a tick made by mistake.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "email_sent",
+                "email_viewed",
+                "email_replied",
+                "instagram_sent",
+                "instagram_replied",
+                "linkedin_connection_sent",
+                "linkedin_sent",
+                "linkedin_replied",
+                "loom_sent",
+                "loom_watched",
+                "meeting_booked",
+                "client_closed",
+                "whatsapp_message",
+                "x_message",
+                "followup_message",
+                "sample_sent",
+                "sample_viewed"
+              ],
+              "description": "What happened"
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Day it happened; defaults to today (YYYY-MM-DD)"
+            },
+            "undo": {
+              "type": "boolean",
+              "description": "Clear this tick and its date instead of setting it"
+            },
+            "reply_sentiment": {
+              "type": "string",
+              "enum": [
+                "positive",
+                "negative",
+                "neutral"
+              ],
+              "description": "Required feeling for a reply"
+            },
+            "loom_watch_percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "How much of the Loom was watched"
+            },
+            "platform": {
+              "type": "string",
+              "enum": [
+                "email",
+                "linkedin",
+                "instagram",
+                "whatsapp",
+                "x"
+              ],
+              "description": "Platform for followup_message"
+            }
+          },
+          "required": [
+            "id",
+            "action"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "set_followup",
+        "title": "Complete or schedule a follow-up",
+        "description": "Work a lead's follow-ups the way the Follow-ups page does. Pass sent_on to mark the pending follow-up as sent on that day, and/or next_date to schedule the next one (it moves the pending follow-up, or adds a new one when none is pending).",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            },
+            "sent_on": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Day the pending follow-up was sent (YYYY-MM-DD)"
+            },
+            "next_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Date of the next follow-up (YYYY-MM-DD)"
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Note saved on the follow-up being marked sent or scheduled"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_deal",
+        "title": "Update a CRM deal",
+        "description": "Change the CRM deal of a lead that is already in the CRM: stage (by CRM stage name), priority, deal value and currency, monthly amount, next follow-up, expected close date, or notes. Moving to a won or lost stage records the close date. Only the fields you pass change.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            },
+            "stage": {
+              "type": "string",
+              "description": "CRM stage name"
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "estimated_value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Deal value"
+            },
+            "currency": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3,
+              "description": "Currency code such as USD or INR"
+            },
+            "mrr_amount": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Monthly amount"
+            },
+            "next_followup_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Next follow-up date (YYYY-MM-DD)"
+            },
+            "expected_close_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Expected close date (YYYY-MM-DD)"
+            },
+            "close_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Close date when moving to a won or lost stage; defaults to today (YYYY-MM-DD)"
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 5000,
+              "description": "Replaces the deal's notes"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "archive_lead",
+        "title": "Archive or restore a lead",
+        "description": "Remove a lead from the Leads list, CRM and dashboard by archiving it, or bring an archived lead back. Nothing is deleted: its history stays in exports and the Google Sheet backup. Permanent deletion is only possible inside the app.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Lead id from search_leads"
+            },
+            "archived": {
+              "type": "boolean",
+              "description": "true to archive, false to restore"
+            }
+          },
+          "required": [
+            "id",
+            "archived"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

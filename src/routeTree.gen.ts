@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClipRouteImport } from './routes/clip'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ModulesRouteImport } from './routes/modules'
 import { Route as PendingRouteImport } from './routes/pending'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AiIndexRouteImport } from './routes/ai.index'
 import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
 import { Route as AuthCompleteRouteImport } from './routes/auth_.complete'
@@ -32,6 +34,7 @@ import { Route as LtFollowupsRouteImport } from './routes/lt.followups'
 import { Route as LtLedgerRouteImport } from './routes/lt.ledger'
 import { Route as LtOutreachRouteImport } from './routes/lt.outreach'
 import { Route as LtTodosRouteImport } from './routes/lt.todos'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 import { Route as CrmRecordsIndexRouteImport } from './routes/crm.records.index'
 import { Route as CrmRecordsIdRouteImport } from './routes/crm.records.$id'
@@ -57,6 +60,11 @@ const ClipRoute = ClipRouteImport.update({
   path: '/clip',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModulesRoute = ModulesRouteImport.update({
   id: '/modules',
   path: '/modules',
@@ -72,6 +80,12 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AiIndexRoute = AiIndexRouteImport.update({
   id: '/ai/',
   path: '/ai/',
@@ -157,6 +171,11 @@ const LtTodosRoute = LtTodosRouteImport.update({
   path: '/lt/todos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiChatRoute = ApiAiChatRouteImport.update({
   id: '/api/ai/chat',
   path: '/api/ai/chat',
@@ -208,9 +227,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/clip': typeof ClipRoute
+  '/mcp': typeof McpRoute
   '/modules': typeof ModulesRoute
   '/pending': typeof PendingRoute
   '/settings': typeof SettingsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/crm/activity': typeof CrmActivityRoute
@@ -228,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/lt/outreach': typeof LtOutreachRoute
   '/lt/todos': typeof LtTodosRoute
   '/ai/': typeof AiIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/crm/records/$id': typeof CrmRecordsIdRoute
   '/lt/leads/$id': typeof LtLeadsIdRoute
@@ -242,9 +264,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/clip': typeof ClipRoute
+  '/mcp': typeof McpRoute
   '/modules': typeof ModulesRoute
   '/pending': typeof PendingRoute
   '/settings': typeof SettingsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/auth/complete': typeof AuthCompleteRoute
   '/crm/activity': typeof CrmActivityRoute
@@ -262,6 +286,7 @@ export interface FileRoutesByTo {
   '/lt/outreach': typeof LtOutreachRoute
   '/lt/todos': typeof LtTodosRoute
   '/ai': typeof AiIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/crm/records/$id': typeof CrmRecordsIdRoute
   '/lt/leads/$id': typeof LtLeadsIdRoute
@@ -277,9 +302,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/clip': typeof ClipRoute
+  '/mcp': typeof McpRoute
   '/modules': typeof ModulesRoute
   '/pending': typeof PendingRoute
   '/settings': typeof SettingsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/auth_/complete': typeof AuthCompleteRoute
   '/crm/activity': typeof CrmActivityRoute
@@ -297,6 +324,7 @@ export interface FileRoutesById {
   '/lt/outreach': typeof LtOutreachRoute
   '/lt/todos': typeof LtTodosRoute
   '/ai/': typeof AiIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/crm/records/$id': typeof CrmRecordsIdRoute
   '/lt/leads/$id': typeof LtLeadsIdRoute
@@ -313,9 +341,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/clip'
+    | '/mcp'
     | '/modules'
     | '/pending'
     | '/settings'
+    | '/.well-known/oauth-protected-resource'
     | '/ai/$threadId'
     | '/auth/complete'
     | '/crm/activity'
@@ -333,6 +363,7 @@ export interface FileRouteTypes {
     | '/lt/outreach'
     | '/lt/todos'
     | '/ai/'
+    | '/.lovable/oauth/consent'
     | '/api/ai/chat'
     | '/crm/records/$id'
     | '/lt/leads/$id'
@@ -347,9 +378,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/clip'
+    | '/mcp'
     | '/modules'
     | '/pending'
     | '/settings'
+    | '/.well-known/oauth-protected-resource'
     | '/ai/$threadId'
     | '/auth/complete'
     | '/crm/activity'
@@ -367,6 +400,7 @@ export interface FileRouteTypes {
     | '/lt/outreach'
     | '/lt/todos'
     | '/ai'
+    | '/.lovable/oauth/consent'
     | '/api/ai/chat'
     | '/crm/records/$id'
     | '/lt/leads/$id'
@@ -381,9 +415,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/clip'
+    | '/mcp'
     | '/modules'
     | '/pending'
     | '/settings'
+    | '/.well-known/oauth-protected-resource'
     | '/ai/$threadId'
     | '/auth_/complete'
     | '/crm/activity'
@@ -401,6 +437,7 @@ export interface FileRouteTypes {
     | '/lt/outreach'
     | '/lt/todos'
     | '/ai/'
+    | '/.lovable/oauth/consent'
     | '/api/ai/chat'
     | '/crm/records/$id'
     | '/lt/leads/$id'
@@ -416,9 +453,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   ClipRoute: typeof ClipRoute
+  McpRoute: typeof McpRoute
   ModulesRoute: typeof ModulesRoute
   PendingRoute: typeof PendingRoute
   SettingsRoute: typeof SettingsRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AiThreadIdRoute: typeof AiThreadIdRoute
   AuthCompleteRoute: typeof AuthCompleteRoute
   CrmActivityRoute: typeof CrmActivityRoute
@@ -436,6 +475,7 @@ export interface RootRouteChildren {
   LtOutreachRoute: typeof LtOutreachRoute
   LtTodosRoute: typeof LtTodosRoute
   AiIndexRoute: typeof AiIndexRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
   CrmRecordsIdRoute: typeof CrmRecordsIdRoute
   LtLeadsIdRoute: typeof LtLeadsIdRoute
@@ -470,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClipRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/modules': {
       id: '/modules'
       path: '/modules'
@@ -489,6 +536,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai/': {
@@ -610,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LtTodosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai/chat': {
       id: '/api/ai/chat'
       path: '/api/ai/chat'
@@ -680,9 +741,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   ClipRoute: ClipRoute,
+  McpRoute: McpRoute,
   ModulesRoute: ModulesRoute,
   PendingRoute: PendingRoute,
   SettingsRoute: SettingsRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AiThreadIdRoute: AiThreadIdRoute,
   AuthCompleteRoute: AuthCompleteRoute,
   CrmActivityRoute: CrmActivityRoute,
@@ -700,6 +764,7 @@ const rootRouteChildren: RootRouteChildren = {
   LtOutreachRoute: LtOutreachRoute,
   LtTodosRoute: LtTodosRoute,
   AiIndexRoute: AiIndexRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiAiChatRoute: ApiAiChatRoute,
   CrmRecordsIdRoute: CrmRecordsIdRoute,
   LtLeadsIdRoute: LtLeadsIdRoute,

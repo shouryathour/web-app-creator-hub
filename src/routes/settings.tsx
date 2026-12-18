@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/live/auth";
+import { useChannels, useCountries, useSenderAccounts, useStages, useTags } from "@/hooks/useLookups";
 import { Input } from "@/components/ui/input";
 // Live app-shell exports AppPage (with `heading` prop), HelpLink and the test app indicator toggle.
 import { AppPage, HelpLink, TestAppIndicatorToggle } from "@/components/app-shell";
@@ -285,7 +286,16 @@ function SettingsPage() {
     .filter((g) => g.items.length);
 
   const allItems = groups.flatMap((g) => g.items);
-  const [activeId, setActiveId] = useState("overview");
+  // Read the section from the address straight away, so a refresh never flashes the Overview first.
+  const [activeId, setActiveId] = useState(() =>
+    typeof window === "undefined" ? "overview" : window.location.hash.replace(/^#/, "") || "overview",
+  );
+  // Load the small lists every section needs up front, so switching sections is instant.
+  useStages("lead");
+  useChannels();
+  useSenderAccounts();
+  useCountries(false);
+  useTags();
   const [query, setQuery] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
@@ -317,7 +327,7 @@ function SettingsPage() {
     .filter((g) => g.items.length);
   const backTo = module === "crm" ? "/crm/dashboard" : "/lt/dashboard";
 
-  const navItem = "pressable flex h-[32px] items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium transition-colors";
+  const navItem = "pressable flex h-[32px] items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium";
   const navActive = "bg-subtle font-semibold text-foreground shadow-xs";
   const navIdle = "text-muted-foreground hover:bg-subtle/60 hover:text-foreground";
 
@@ -449,7 +459,7 @@ function SettingsPage() {
                 <div
                   key={active.id}
                   className={cn(
-                    "animate-in fade-in-0 slide-in-from-bottom-1 duration-300",
+                    "settings-section",
                     active.unboxed ? "mt-2" : "pro-card p-5",
                   )}
                 >

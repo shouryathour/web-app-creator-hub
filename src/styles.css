@@ -291,20 +291,14 @@
   }
 }
 
+/* Quick and all at once: a slow, staggered entrance reads as the page still loading. */
 .page-appear .pro-card {
-  animation: 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both card-appear;
+  animation: 0.16s ease-out both card-appear;
 }
-.page-appear .pro-card:nth-child(2) {
-  animation-delay: 40ms;
-}
-.page-appear .pro-card:nth-child(3) {
-  animation-delay: 80ms;
-}
-.page-appear .pro-card:nth-child(4) {
-  animation-delay: 0.12s;
-}
-.page-appear .pro-card:nth-child(n + 5) {
-  animation-delay: 0.16s;
+/* Settings sections swap in place with no entrance at all. */
+.page-appear .settings-section,
+.page-appear .settings-section .pro-card {
+  animation: none;
 }
 
 @keyframes tour-nudge {

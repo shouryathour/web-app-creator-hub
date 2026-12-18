@@ -10,13 +10,15 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/live/kit";
 import { IS_TEST_MODE } from "@/lib/live/test-mode";
 import { lovable } from "@/integrations/lovable/index";
+import { oauthReturnPath, rememberReturnPath, takeReturnPath } from "@/lib/oauth-return-path";
 
-type AuthSearch = { mode?: "signin" | "signup"; google_error?: string };
+type AuthSearch = { mode?: "signin" | "signup"; google_error?: string; next?: string };
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): AuthSearch => ({
     ...(s.mode === "signin" || s.mode === "signup" ? { mode: s.mode as "signin" | "signup" } : {}),
     ...(typeof s.google_error === "string" ? { google_error: s.google_error } : {}),
+    ...(typeof s.next === "string" && oauthReturnPath(s.next) !== "/" ? { next: oauthReturnPath(s.next) } : {}),
   }),
   head: () => ({
     meta: [
@@ -65,7 +67,12 @@ function GoogleIcon() {
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { mode, google_error: googleError } = Route.useSearch();
+  const { mode, google_error: googleError, next } = Route.useSearch();
+
+  // A Claude connection request waits here while the person signs in, by any method.
+  useEffect(() => {
+    if (next) rememberReturnPath(next);
+  }, [next]);
   const formMode = mode === "signup" ? "signup" : "signin";
   const isSignup = formMode === "signup";
   const { session, loading } = useAuth();
@@ -74,8 +81,11 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const afterAuth = () =>
-    navigate({ to: "/modules" });
+  const afterAuth = () => {
+    const back = takeReturnPath();
+    if (back) return window.location.assign(back);
+    return navigate({ to: "/modules" });
+  };
 
   useEffect(() => {
     if (!loading && session) void afterAuth();
@@ -120,7 +130,7 @@ function AuthPage() {
     );
     void navigate({
       to: "/auth",
-      search: { ...(mode ? { mode } : {}) },
+      search: { ...(mode ? { mode } : {}), ...(next ? { next } : {}) },
       replace: true,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +148,7 @@ function AuthPage() {
     }
     if (result.redirected) return;
     setGoogleBusy(false);
-    void navigate({ to: "/modules" });
+    void afterAuth();
   };
 
   const reset = async () => {

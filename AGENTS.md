@@ -30,3 +30,4 @@
 - Ask AI chat streams from src/routes/api/ai/chat.ts with the user's ANTHROPIC_API_KEY; its read-only tools live in src/lib/ai-chat.server.ts and run on the caller's own database client so workspace rules and permissions apply.
 - "Prospect N" numbers are display-only, computed by public.prospect_numbers() (date-added order); lead_code stays the stored identifier.
 - Per-lead outreach timelines are built only by src/lib/outreach-timeline.ts from lead tick dates and sent follow-ups; hand-logged touches are lead_events rows of type "touch" (meta.platform/kind), so every panel shows the same lines and gaps.
+- The Claude connection (MCP server at /mcp) lives only in src/lib/mcp (one tool per file, registered in index.ts); tools run on the caller's own OAuth token via supabaseForUser, never a service key, and read tools wrap buildTools from ai-chat.server.ts so Claude and Ask AI report identical numbers. Leads are archived through it, never deleted.
