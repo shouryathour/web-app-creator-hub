@@ -1,6 +1,6 @@
 // Ported from the live app-shell chunk (event pieces: Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ya).
 import { confirmDialog } from "@/components/confirm-dialog";
-import { openLeadPeek, peekClick } from "@/lib/peek";
+import { getLeadClickMode, openLeadPeek, peekClick } from "@/lib/peek";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -112,6 +112,7 @@ export const EVENT_LABELS: Record<string, string> = {
   followup_sent: "Follow-up sent",
   call: "Call",
   note: "Note added",
+  touch: "Outreach logged",
 };
 
 export function eventMeta(e: { meta: unknown }): Record<string, unknown> {
@@ -187,7 +188,7 @@ import { updateLeadEvent as updateLeadEventServer, deleteLeadEvent as deleteLead
 async function updateLeadEventFn(data: { id: string; label?: string; occurredAt?: string; eventType?: string }) {
   await updateLeadEventServer({ data });
 }
-async function deleteLeadEventFn(data: { id: string }) {
+export async function deleteLeadEventFn(data: { id: string }) {
   await deleteLeadEventServer({ data });
 }
 
@@ -301,7 +302,8 @@ export function useEventActions(onDone?: () => void) {
 export function useLeadPeek() {
   return {
     openLead: (id: string) => {
-      window.location.href = `/lt/leads/${id}`;
+      if (getLeadClickMode() === "tab") window.open(`/lt/leads/${id}`, "_blank", "noopener");
+      else openLeadPeek(id);
     },
   };
 }

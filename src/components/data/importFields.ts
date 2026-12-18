@@ -68,6 +68,8 @@ const BASE_FIELDS: FieldDef[] = [
 
   // Loom
   { key: "sample_url", label: "Sample link", group: "Loom", type: "text", synonyms: ["sample", "sample link", "sample url"] },
+  { key: "sample_sent_at", label: "Sample sent date", group: "Loom", type: "date", synonyms: ["sample sent", "sample sent on", "sample date"] },
+  { key: "sample_viewed_at", label: "Sample viewed date", group: "Loom", type: "date", synonyms: ["sample viewed", "sample viewed on"] },
   { key: "content_audit_url", label: "Content audit link", group: "Loom", type: "text", synonyms: ["content audit", "audit", "audit link"] },
   { key: "loom_url", label: "Loom link", group: "Loom", type: "text", synonyms: ["loom links", "loom", "loom url", "video link", "loom video"] },
   { key: "loom_sent", label: "Loom sent", group: "Loom", type: "bool", synonyms: ["loom sent?", "loom sent yes/no", "video sent", "sent loom"] },
@@ -224,6 +226,8 @@ export const TEMPLATE_HEADER = [
   "email_viewed",
   "loom_url",
   "sample_url",
+  "sample_sent_at",
+  "sample_viewed_at",
   "content_audit_url",
   "verified",
   "loom_sent",

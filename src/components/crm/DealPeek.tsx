@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateTrackerQueries } from "@/lib/tracker-updates";
 import { fmtDate } from "@/lib/format";
+import { OutreachTimeline } from "@/components/lt/OutreachTimeline";
 import { dealValueLabel } from "@/components/crm/helpers";
 import type { Stage } from "@/hooks/useLookups";
 import { useState } from "react";
@@ -234,17 +235,8 @@ export function DealPeek({
             )}
 
             <div>
-              <div className="label-text mb-1">Recent activity</div>
-              {d.events.length === 0 ? (
-                <div className="text-[13px] text-muted-foreground">None</div>
-              ) : (
-                d.events.map((e: any) => (
-                  <div key={e.id} className="flex justify-between gap-2 py-0.5 text-[12.5px]">
-                    <span className="truncate">{String(e.event_type).replace(/_/g, " ")}</span>
-                    <span className="label-text shrink-0">{fmtDate(e.occurred_at)}</span>
-                  </div>
-                ))
-              )}
+              <div className="label-text mb-1.5">Outreach</div>
+              {d.rec.lead_id && <OutreachTimeline leadId={d.rec.lead_id} />}
             </div>
 
             <div className="grid grid-cols-2 gap-2">

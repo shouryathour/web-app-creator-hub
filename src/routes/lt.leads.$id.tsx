@@ -64,7 +64,8 @@ import { useStages, useChannels, useSenderAccounts, useCountries, useTags } from
 import { StagePill } from "@/components/leads/StagePill";
 import { CopyButton, LinkInput, VerifyToggle } from "@/components/lt/copy-button";
 import { linkMismatch, type LinkBox } from "@/lib/link-kind";
-import { EventRow, AddActivityForm, useEventActions } from "@/components/lt/events";
+import { EventRow, useEventActions } from "@/components/lt/events";
+import { OutreachTimeline } from "@/components/lt/OutreachTimeline";
 import { LeadTasksCard } from "@/components/lt/tasks";
 import { autoStageForOutreach, normalizeForChannel } from "@/lib/live/config";
 import { TemplateSelect } from "@/components/live/template-select";
@@ -1113,35 +1114,23 @@ function ActivityCard({
   onChanged: () => void;
   onLeadSave: (p: AnyRow) => void;
 }) {
-  const [adding, setAdding] = useState(false);
-  const { saveEdit, remove, add } = useEventActions(onChanged);
-  const sorted = [...events].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
+  const [older, setOlder] = useState(false);
+  const { saveEdit, remove } = useEventActions(onChanged);
+  const sorted = [...events].filter((e) => e.event_type !== "touch").sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   return (
-    <CollapsibleCard
-      id="lead.activity"
-      title="Activity"
-      actions={
-        canEdit && leadId && !adding ? (
-          <Button size="sm" variant="ghost" className="h-7 text-[12px]" onClick={() => setAdding(true)}>
-            <Plus className="size-3.5" /> Add
-          </Button>
-        ) : undefined
-      }
-    >
+    <CollapsibleCard id="lead.activity" title="Activity">
       <div className="flex flex-col gap-3">
-        {adding && leadId && (
-          <AddActivityForm
-            leadId={leadId}
-            onCancel={() => setAdding(false)}
-            onAdd={async (v: AnyRow) => {
-              await add(v as never);
-              setAdding(false);
-            }}
-          />
+        {leadId && <OutreachTimeline leadId={leadId} canEdit={canEdit} />}
+        {sorted.length > 0 && (
+          <button
+            type="button"
+            className="w-fit text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            onClick={() => setOlder((o) => !o)}
+          >
+            {older ? "Hide older history" : `Older history (${sorted.length})`}
+          </button>
         )}
-        {sorted.length === 0 && !adding ? (
-          <EmptyState title="No activity yet" hint="Actions on this lead will appear here." />
-        ) : (
+        {older &&
           sorted.map((e) => (
             <EventRow
               key={`${e.id}-${e.occurred_at}-${e.event_type}-${eventMeta(e).label ?? ""}`}
@@ -1150,8 +1139,7 @@ function ActivityCard({
               onEdit={(v: AnyRow) => saveEdit(e as never, v as never)}
               onDelete={() => void remove({ ...e, lead_id: e.lead_id ?? leadId } as never, onLeadSave as never)}
             />
-          ))
-        )}
+          ))}
       </div>
     </CollapsibleCard>
   );

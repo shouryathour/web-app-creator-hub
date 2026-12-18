@@ -111,6 +111,8 @@ const HEADERS = [
   "Sample link",
   "Content audit link",
   "Verified",
+  "Sample sent date",
+  "Sample viewed date",
 ];
 
 type Row = Record<string, unknown>;
@@ -175,6 +177,8 @@ function toRow(l: Row): string[] {
     s(l["sample_url"]),
     s(l["content_audit_url"]),
     l["verified"] ? "Yes" : "",
+    day(l["sample_sent_at"]),
+    day(l["sample_viewed_at"]),
   ];
 }
 

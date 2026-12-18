@@ -1,5 +1,7 @@
 // Ported from live chunk lt.followups-BRy1o7RC.js
-import { confirmDialog } from "@/components/confirm-dialog";
+import { confirmDialog, promptDate } from "@/components/confirm-dialog";
+import { DateField } from "@/components/date-field";
+import { invalidateTrackerQueries } from "@/lib/tracker-updates";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +10,6 @@ import { AlarmClock, Check, ChevronDown, Square, SquareCheckBig, Trash2, X } fro
 import { AppPage } from "@/components/app-shell";
 import {
   CollapsibleCard,
-  DatePicker,
   EmptyState,
   Loading,
   Pill,
@@ -88,7 +89,10 @@ function FollowupsPage() {
     },
   });
 
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["all-followups"] });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["all-followups"] });
+    void invalidateTrackerQueries(qc, ["lead_followups"]);
+  };
 
   const markSent = async (id: string) => {
     const { error } = await supabase
@@ -97,6 +101,33 @@ function FollowupsPage() {
       .eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Follow-up marked as sent");
+    refresh();
+    const row = (data ?? []).find((r) => r.id === id);
+    if (!row) return;
+    const next = await promptDate(`Next follow-up for ${row.leads?.company_name ?? "this lead"}?`, daysFromToday(3), {
+      quickDays: [3, 5, 7],
+      cancelLabel: "No next follow-up",
+    });
+    if (!next) return;
+    const { data: rest, error: readErr } = await supabase
+      .from("lead_followups")
+      .select("id,sequence_number,status")
+      .eq("lead_id", row.lead_id)
+      .order("sequence_number", { ascending: true });
+    if (readErr) return toast.error(readErr.message);
+    const list = (rest ?? []) as { id: string; sequence_number: number; status: string }[];
+    const pending = list.find((f) => f.status === "pending" && f.id !== id);
+    const res = pending
+      ? await supabase.from("lead_followups").update({ scheduled_date: next } as never).eq("id", pending.id)
+      : await supabase.from("lead_followups").insert({
+          lead_id: row.lead_id,
+          sequence_number: Math.max(0, ...list.map((f) => f.sequence_number)) + 1,
+          scheduled_date: next,
+          status: "pending",
+          channel_id: row.channel_id,
+        } as never);
+    if (res.error) return toast.error(res.error.message);
+    toast.success(`Next follow-up set for ${fmtDate(next)}`);
     refresh();
   };
   const snooze = async (id: string, days: number) => {
@@ -415,18 +446,17 @@ function FollowupGroup({
                   <StagePill stage={stageById(stages, r.leads?.stage_id ?? null)} />
                 </div>
                 <Pill>{channelName(r.channel_id)}</Pill>
-                <span className="label-text">{fmtDate(r.scheduled_date)}</span>
+                <DateField
+                  value={toDateInput(r.scheduled_date)}
+                  onChange={(v) => {
+                    if (v) onReschedule(r.id, v);
+                  }}
+                  className="w-[130px]"
+                />
                 <span className="min-w-0 truncate text-[13px] text-muted-foreground" title={r.notes ?? undefined}>
                   {r.notes ?? "-"}
                 </span>
                 <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
-                  <DatePicker
-                    value={toDateInput(r.scheduled_date)}
-                    onChange={(v?: string) => {
-                      if (v) onReschedule(r.id, v);
-                    }}
-                    className="w-[140px] text-[13px]"
-                  />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" variant="outline" aria-label="Snooze">
@@ -449,7 +479,7 @@ function FollowupGroup({
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <Button size="sm" variant="outline" onClick={() => onMarkSent(r.id)}>
-                    Mark sent
+                    Done
                   </Button>
                 </div>
               </div>

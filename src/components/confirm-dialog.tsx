@@ -22,7 +22,7 @@ export type ConfirmOptions = {
   destructive?: boolean;
 };
 
-type Pending = ConfirmOptions & { date?: string; resolve: (v: string | boolean | null) => void };
+type Pending = ConfirmOptions & { date?: string; quickDays?: number[]; resolve: (v: string | boolean | null) => void };
 let show: ((p: Pending) => void) | null = null;
 
 /** In-app replacement for window.confirm. Resolves true when the user confirms. */
@@ -33,12 +33,17 @@ export function confirmDialog(input: string | ConfirmOptions): Promise<boolean> 
 }
 
 /** In-app date question. Resolves YYYY-MM-DD, or null when cancelled. */
-export function promptDate(title: string, defaultDate = new Date().toISOString().slice(0, 10)): Promise<string | null> {
+export function promptDate(
+  title: string,
+  defaultDate = new Date().toISOString().slice(0, 10),
+  extra: { quickDays?: number[]; cancelLabel?: string; description?: string } = {},
+): Promise<string | null> {
   if (!show) return Promise.resolve(null);
   return new Promise((resolve) =>
     show!({
       title,
       date: defaultDate,
+      ...extra,
       confirmLabel: "Save",
       destructive: false,
       resolve: (v) => resolve(typeof v === "string" ? v : null),
@@ -83,6 +88,25 @@ export function ConfirmHost() {
             <AlertDialogDescription className="text-[13px] leading-relaxed">{p.description}</AlertDialogDescription>
           )}
         </AlertDialogHeader>
+        {isDate && p?.quickDays && (
+          <div className="flex flex-wrap gap-1.5">
+            {p.quickDays.map((n) => {
+              const dt = new Date();
+              dt.setDate(dt.getDate() + n);
+              const v = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setDate(v)}
+                  className={cn(buttonVariants({ variant: date === v ? "default" : "outline", size: "sm" }), "h-8 text-[13px]")}
+                >
+                  In {n} days
+                </button>
+              );
+            })}
+          </div>
+        )}
         {isDate && (
           <DateField value={date} onChange={setDate} className="h-9 w-full" />
         )}

@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtDate } from "@/lib/format";
+import { Checkbox } from "@/components/ui/checkbox";
+import { OutreachTimeline } from "@/components/lt/OutreachTimeline";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   if (children == null || children === "" || children === false) return null;
@@ -49,7 +51,7 @@ export function LeadPeek({ leadId, onClose }: { leadId: string | null; onClose: 
       const [contacts, followups, events, crm] = await Promise.all([
         sb.from("lead_contacts").select("*").eq("lead_id", leadId).order("is_primary", { ascending: false }).order("order_index"),
         sb.from("lead_followups").select("*").eq("lead_id", leadId).order("sequence_number"),
-        sb.from("lead_events").select("*").eq("lead_id", leadId).order("occurred_at", { ascending: false }).limit(5),
+        Promise.resolve({ data: [] }),
         sb.from("crm_records").select("id").eq("lead_id", leadId).maybeSingle(),
       ]);
       return { lead, contacts: contacts.data ?? [], followups: followups.data ?? [], events: events.data ?? [], crmId: crm.data?.id ?? null };
@@ -73,7 +75,19 @@ export function LeadPeek({ leadId, onClose }: { leadId: string | null; onClose: 
     invalidateTrackerQueries(qc, ["leads", "crm_records"]);
     q.refetch();
   };
-  const nextDue = (data?.followups ?? []).find((f: any) => !f.sent_at && f.due_date)?.due_date ?? lead?.next_followup_date;
+  const nextDue =
+    (data?.followups ?? []).find((f: any) => !f.sent_at && f.status === "pending" && f.scheduled_date)?.scheduled_date ?? lead?.next_followup_date;
+  const setVerified = async (v: boolean) => {
+    if (!lead) return;
+    const { data: u } = await supabase.auth.getUser();
+    const patch = v
+      ? { verified: true, verified_at: new Date().toISOString(), verified_by: u.user?.id ?? null }
+      : { verified: false, verified_at: null, verified_by: null };
+    const { error } = await (supabase as any).from("leads").update(patch).eq("id", lead.id);
+    if (error) return toast.error(error.message);
+    invalidateTrackerQueries(qc, ["leads"]);
+    q.refetch();
+  };
 
   return (
     <Sheet open={!!leadId} onOpenChange={(o) => !o && onClose()}>
@@ -86,52 +100,50 @@ export function LeadPeek({ leadId, onClose }: { leadId: string | null; onClose: 
           <div className="space-y-5">
             <SheetHeader>
               <SheetTitle className="text-[20px]">{lead.company_name}</SheetTitle>
-              <div className="label-text">{lead.lead_code}{lead.is_archived ? " · Archived" : ""}{data?.crmId ? " · In CRM" : ""}</div>
+              {(lead.archived || data?.crmId) && (
+                <div className="label-text">{[lead.archived ? "Archived" : "", data?.crmId ? "In CRM" : ""].filter(Boolean).join(" · ")}</div>
+              )}
             </SheetHeader>
 
             <div>
               <Row label="Stage">{lead.stages?.name}</Row>
-              <Row label="Channel">{lead.channels?.name}</Row>
-              <Row label="Sender">{lead.sender_accounts?.label}</Row>
-              <Row label="Follow-ups done">{`${sent.length} of ${data!.followups.length}`}</Row>
+              <Row label="Priority">{lead.priority ? <span className="capitalize">{lead.priority}</span> : null}</Row>
               <Row label="Next follow-up">{d(nextDue)}</Row>
-              <Row label="Last outreach">
+              <Row label="Follow-ups done">{`${sent.length} of ${data!.followups.length}`}</Row>
+              <Row label="Last reach-out">
                 <DateField className="h-7" value={lastOutreach ? String(lastOutreach).slice(0, 10) : ""} onChange={saveLastOutreach} />
               </Row>
-              <Row label="Added">{d(lead.date_added ?? lead.created_at)}</Row>
+              <Row label="Verified">
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={!!lead.verified}
+                    onCheckedChange={(v) => void setVerified(v === true)}
+                    className={lead.verified ? "border-positive data-[state=checked]:bg-positive data-[state=checked]:text-white" : ""}
+                  />
+                  <span className={lead.verified ? "text-positive" : "text-muted-foreground"}>{lead.verified ? "Verified" : "Not verified"}</span>
+                </label>
+              </Row>
             </div>
 
             <div>
-              <div className="label-text mb-1">People ({data!.contacts.length})</div>
-              <Row label="Name">{primary?.person_name}</Row>
+              <div className="label-text mb-1">Contact</div>
+              <Row label="Company">{lead.company_name}</Row>
+              <Row label="Name">{primary?.person_name ?? lead.primary_contact}</Row>
               <Row label="Email">{primary?.email ? <CopyText value={primary.email} /> : null}</Row>
-              <Row label="LinkedIn">{primary?.linkedin_url ? <CopyText value={primary.linkedin_url} /> : null}</Row>
-              <Row label="Website">{lead.website ? <CopyText value={lead.website} /> : null}</Row>
+              <Row label="LinkedIn">
+                {primary?.linkedin_url ? (
+                  <a href={primary.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-primary">
+                    Open LinkedIn <ExternalLink className="size-3" />
+                  </a>
+                ) : null}
+              </Row>
+              <Row label="Channel">{lead.channels?.name}</Row>
+              <Row label="Sender">{lead.sender_accounts?.label}</Row>
             </div>
 
-            {(lead.email_sent_at || lead.email_viewed_at || lead.email_replied_at || lead.meeting_booked_at) && (
             <div>
-              <div className="label-text mb-1">Email</div>
-              <Row label="Sent">{d(lead.email_sent_at)}</Row>
-              <Row label="Viewed">{d(lead.email_viewed_at)}</Row>
-              <Row label="Replied">{d(lead.email_replied_at)}</Row>
-              <Row label="Reply mood">{lead.reply_sentiment ? <span className="capitalize">{lead.reply_sentiment}</span> : null}</Row>
-              <Row label="Call booked">{d(lead.meeting_booked_at)}</Row>
-            </div>
-            )}
-
-            <div>
-              <div className="label-text mb-1">Recent activity</div>
-              {data!.events.length === 0 ? (
-                <div className="text-[13px] text-muted-foreground">None</div>
-              ) : (
-                data!.events.map((e: any) => (
-                  <div key={e.id} className="flex justify-between gap-2 py-0.5 text-[12.5px]">
-                    <span className="truncate">{String(e.event_type).replace(/_/g, " ")}</span>
-                    <span className="label-text shrink-0">{fmtDate(e.occurred_at)}</span>
-                  </div>
-                ))
-              )}
+              <div className="label-text mb-1.5">Outreach</div>
+              <OutreachTimeline leadId={lead.id} />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
