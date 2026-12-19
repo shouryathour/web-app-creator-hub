@@ -55,6 +55,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { findLeadsBySearch, cleanSearch, escapeLike } from "@/lib/lead-search";
 import { invalidateTrackerQueries } from "@/lib/tracker-updates";
+import { collectListPage, DEFAULT_LEAD_PAGE_SIZE, LEAD_PAGE_SIZES } from "@/lib/list-pages";
 import { useAuth } from "@/lib/live/auth";
 import { cn } from "@/lib/utils";
 import { fmtDate } from "@/lib/format";
@@ -820,8 +821,8 @@ const DATE_SORT_LABEL: Record<string, string> = {
   date_added: "date added",
 };
 const toLocalDay = (v: string) => localISODate(new Date(v));
-const PAGE_SIZES = [50, 100, 150, 200, 300, 400, 500];
-const MAX_PAGE_SIZE = 500;
+const PAGE_SIZES = LEAD_PAGE_SIZES;
+const MAX_PAGE_SIZE = DEFAULT_LEAD_PAGE_SIZE;
 
 function LeadsPage() {
   const { can, isAdmin, profile } = useAuth() as any;
@@ -829,7 +830,7 @@ function LeadsPage() {
   const [view, setView] = useState<ViewMode>("table");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(500);
+  const [pageSize, setPageSize] = useState(DEFAULT_LEAD_PAGE_SIZE);
   const [customOpen, setCustomOpen] = useState(false);
   const [customSize, setCustomSize] = useState("");
   const [sortField, setSortField] = useState("number");
@@ -917,18 +918,16 @@ function LeadsPage() {
   const { data: tableData, isLoading } = useQuery({
     queryKey: ["leads-table", searchLeadIds, filters, page, pageSize, sortField, orderCol, sortDir, tagLeadIds],
     queryFn: async () => {
-      let q: any = supabase.from("leads").select("*", { count: "exact" });
-      q = applyFilters(q);
-      if (filters.tagId) {
-        if (!tagLeadIds || tagLeadIds.length === 0) return { rows: [] as Lead[], count: 0 };
-        q = q.in("id", tagLeadIds);
-      }
-      q = q.order(orderCol, { ascending: sortDir === "asc", nullsFirst: false });
-      if (sortField === "number") q = q.order("created_at", { ascending: sortDir === "asc" }).order("lead_code", { ascending: sortDir === "asc" });
-      q = q.range(page * pageSize, page * pageSize + pageSize - 1);
-      const { data, error, count } = await q;
-      if (error) throw error;
-      return { rows: (data ?? []) as Lead[], count: (count ?? 0) as number };
+      if (filters.tagId && (!tagLeadIds || tagLeadIds.length === 0)) return { rows: [] as Lead[], count: 0 };
+      return collectListPage<Lead>(async (from, to) => {
+        let q: any = supabase.from("leads").select("*", { count: "exact" });
+        q = applyFilters(q);
+        if (filters.tagId) q = q.in("id", tagLeadIds);
+        q = q.order(orderCol, { ascending: sortDir === "asc", nullsFirst: false });
+        if (sortField === "number") q = q.order("created_at", { ascending: sortDir === "asc" }).order("lead_code", { ascending: sortDir === "asc" });
+        q = q.order("id", { ascending: sortDir === "asc" });
+        return await q.range(from, to);
+      }, page * pageSize, pageSize);
     },
     enabled: view === "table" || view === "cards",
   });

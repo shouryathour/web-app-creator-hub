@@ -1,5 +1,8 @@
 # Buzzspear Tracker roadmap
 
+- [x] Default Leads to 6,000 per page with complete page loading; pagination tests and visible default checked.
+- [x] Show and edit outreach sending accounts in Leads and CRM sidebars; selection and reload checked with mocked responses, not live account edits.
+
 - [x] Restore editable money tracking, monthly earnings graph and per-client month breakdown; verified existing amount save/reload, graph clicks, phone layout and 55 tests; no records deleted or amounts changed
 
 - [x] Hide archived leads from CRM records, pipeline, dashboard, revenue, follow-ups and from To-dos and Activity in both sections; verified 67 of 117 deals remain and activity drops 930 to 740

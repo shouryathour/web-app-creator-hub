@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { invalidateTrackerQueries } from "@/lib/tracker-updates";
 import { fmtDate } from "@/lib/format";
 import { OutreachTimeline } from "@/components/lt/OutreachTimeline";
+import { SenderAccountSelect } from "@/components/peek/SenderAccountSelect";
 import { dealValueLabel } from "@/components/crm/helpers";
 import type { Stage } from "@/hooks/useLookups";
 import { useState } from "react";
@@ -219,7 +220,7 @@ export function DealPeek({
               <Row label="Email">{primary?.email ? <CopyText value={primary.email} /> : null}</Row>
               <Row label="LinkedIn">{primary?.linkedin_url ? <CopyText value={primary.linkedin_url} /> : null}</Row>
               <Row label="Channel">{lead?.channels?.name ?? null}</Row>
-              <Row label="Sender">{lead?.sender_accounts?.label ?? null}</Row>
+              {lead && <Row label="Sender account"><SenderAccountSelect leadId={d.rec.lead_id} accountId={lead.sender_account_id ?? null} /></Row>}
             </div>
 
             {(lead?.email_sent_at || lead?.email_viewed_at || lead?.email_replied_at || lead?.meeting_booked_at || d.rec.closed_at) && (

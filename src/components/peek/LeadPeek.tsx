@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fmtDate } from "@/lib/format";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OutreachTimeline } from "@/components/lt/OutreachTimeline";
+import { SenderAccountSelect } from "@/components/peek/SenderAccountSelect";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   if (children == null || children === "" || children === false) return null;
@@ -138,7 +139,7 @@ export function LeadPeek({ leadId, onClose }: { leadId: string | null; onClose: 
                 ) : null}
               </Row>
               <Row label="Channel">{lead.channels?.name}</Row>
-              <Row label="Sender">{lead.sender_accounts?.label}</Row>
+              <Row label="Sender account"><SenderAccountSelect leadId={lead.id} accountId={lead.sender_account_id ?? null} /></Row>
             </div>
 
             <div>
