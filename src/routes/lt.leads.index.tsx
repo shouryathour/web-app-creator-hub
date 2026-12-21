@@ -1152,13 +1152,13 @@ function LeadsPage() {
                   setPage(0);
                 }}
               >
-                <SelectTrigger className="h-8 w-[130px] min-w-0 text-[13px]">
+                <SelectTrigger aria-label="Leads per page" className="h-8 w-[140px] min-w-0 text-[13px]">
                   <SelectValue placeholder="Per page" />
                 </SelectTrigger>
                 <SelectContent>
                   {PAGE_SIZES.map((n) => (
                     <SelectItem key={n} value={String(n)}>
-                      {n} per page
+                      {n.toLocaleString("en-US")} per page
                     </SelectItem>
                   ))}
                   <SelectItem value="__custom">Custom{PAGE_SIZES.includes(pageSize) ? "" : ` (${pageSize})`}</SelectItem>
